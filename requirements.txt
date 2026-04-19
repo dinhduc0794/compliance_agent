@@ -1,0 +1,42 @@
+# ============================================================
+# nlap-nfi-agent — Dependencies
+# ============================================================
+
+# --- Core LangChain stack ---
+langchain==0.3.0
+langchain-core==0.3.0
+langchain-community==0.3.0
+langchain-openai==0.2.0       # Dùng cho GPT:20b (OpenAI-compatible API)
+
+# --- Agent & Tool protocols ---
+mcp==1.0.0                    # Model Context Protocol SDK
+# ag-ui-python==0.1.0         # AG-UI streaming (uncomment khi có package chính thức)
+
+# --- Vector DB & Embeddings ---
+chromadb==0.5.0               # Vector DB chạy local
+sentence-transformers==3.0.0  # Embedding model (bge-m3 hoặc multilingual)
+
+# --- Document processing (RAG indexing) ---
+pypdf==4.3.0                  # Đọc PDF luật lao động
+langchain-text-splitters==0.3.0
+
+# --- Database ---
+pyodbc==5.1.0                 # Kết nối MS SQL Server
+sqlalchemy==2.0.0             # ORM + connection pool
+
+# --- Web framework ---
+fastapi==0.115.0              # REST API cho Orchestrator
+uvicorn==0.30.0               # ASGI server
+httpx==0.27.0                 # HTTP client (gọi A2A agents)
+sse-starlette==2.1.0          # Server-Sent Events (AG-UI streaming)
+
+# --- Utilities ---
+python-dotenv==1.0.0          # Load .env file
+pydantic==2.8.0               # Data validation
+loguru==0.7.0                 # Logging đẹp hơn
+tenacity==8.4.0               # Retry logic
+
+# --- Development ---
+pytest==8.3.0
+pytest-asyncio==0.23.0
+black==24.8.0                 # Code formatter

@@ -1,0 +1,22 @@
+# Environment
+.env
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Vector DB (rebuild từ PDF, không commit)
+rag/chroma_db/
+
+# PDF raw files (có thể lớn, lưu riêng)
+rag/data/*.pdf
+
+# Logs
+*.log
+logs/
+
+# IDE
+.vscode/
+.idea/
+*.swp

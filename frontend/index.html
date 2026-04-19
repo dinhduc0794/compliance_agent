@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PMS Labor Law Agent</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f5f5f5;
+      color: #1a1a1a;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: #1e3a5f;
+      color: white;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+
+    header h1 { font-size: 18px; font-weight: 600; }
+    header span { font-size: 13px; opacity: 0.7; }
+
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #4caf50;
+      flex-shrink: 0;
+    }
+
+    #chat-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .message {
+      max-width: 80%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      line-height: 1.6;
+      font-size: 14px;
+      white-space: pre-wrap;
+    }
+
+    .message.user {
+      align-self: flex-end;
+      background: #1e3a5f;
+      color: white;
+      border-radius: 12px 12px 4px 12px;
+    }
+
+    .message.agent {
+      align-self: flex-start;
+      background: white;
+      border: 1px solid #e0e0e0;
+      border-radius: 12px 12px 12px 4px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+
+    /* Tool call event display */
+    .tool-event {
+      align-self: flex-start;
+      background: #f0f4ff;
+      border: 1px dashed #a0b4e0;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      color: #4a5568;
+      font-family: monospace;
+      max-width: 80%;
+    }
+
+    .tool-event .tool-name {
+      color: #1e3a5f;
+      font-weight: bold;
+    }
+
+    /* Typing indicator */
+    .typing {
+      display: flex;
+      gap: 4px;
+      padding: 12px 16px;
+      background: white;
+      border: 1px solid #e0e0e0;
+      border-radius: 12px 12px 12px 4px;
+      align-self: flex-start;
+      width: fit-content;
+    }
+    .typing span {
+      width: 8px; height: 8px;
+      background: #aaa;
+      border-radius: 50%;
+      animation: bounce 1.2s infinite;
+    }
+    .typing span:nth-child(2) { animation-delay: 0.2s; }
+    .typing span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-8px); }
+    }
+
+    #input-area {
+      padding: 16px 24px;
+      background: white;
+      border-top: 1px solid #e0e0e0;
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+    }
+
+    #user-input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 1px solid #d0d0d0;
+      border-radius: 8px;
+      font-size: 14px;
+      resize: none;
+      max-height: 120px;
+      line-height: 1.5;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    #user-input:focus { border-color: #1e3a5f; }
+
+    #send-btn {
+      padding: 12px 24px;
+      background: #1e3a5f;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: background 0.2s;
+      white-space: nowrap;
+    }
+    #send-btn:hover { background: #2d5080; }
+    #send-btn:disabled { background: #aaa; cursor: not-allowed; }
+
+    /* Quick prompts */
+    .quick-prompts {
+      padding: 12px 24px 0;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .quick-prompt {
+      padding: 6px 12px;
+      background: #e8f0fe;
+      color: #1e3a5f;
+      border-radius: 20px;
+      font-size: 12px;
+      cursor: pointer;
+      border: 1px solid #c0d0f0;
+      transition: background 0.2s;
+    }
+    .quick-prompt:hover { background: #d0e0ff; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="status-dot" id="status-dot"></div>
+    <div>
+      <h1>PMS Labor Law Compliance Agent</h1>
+      <span>Tra cứu vi phạm Luật Lao động</span>
+    </div>
+  </header>
+
+  <div class="quick-prompts">
+    <button class="quick-prompt" onclick="sendQuick(this)">Nhân viên OT vượt giới hạn tháng này?</button>
+    <button class="quick-prompt" onclick="sendQuick(this)">OT tối đa theo luật là bao nhiêu?</button>
+    <button class="quick-prompt" onclick="sendQuick(this)">Tổng OT năm nay toàn công ty?</button>
+    <button class="quick-prompt" onclick="sendQuick(this)">Điều 107 BLLĐ quy định gì về OT?</button>
+  </div>
+
+  <div id="chat-container">
+    <div class="message agent">
+      👋 Xin chào! Tôi là AI hỗ trợ tra cứu tuân thủ <strong>Bộ luật Lao động Việt Nam 2019</strong> dựa trên dữ liệu chấm công PMS.<br><br>
+      Bạn có thể hỏi tôi về:<br>
+      · Vi phạm giờ làm thêm (OT) theo Điều 107<br>
+      · Tình trạng chấm công của nhân viên<br>
+      · Quy định về giờ làm, nghỉ phép, nghỉ lễ<br><br>
+      Nhập câu hỏi bên dưới để bắt đầu.
+    </div>
+  </div>
+
+  <div id="input-area">
+    <textarea
+      id="user-input"
+      placeholder="Ví dụ: Tháng 4/2026 có nhân viên nào OT vượt giới hạn không?"
+      rows="1"
+    ></textarea>
+    <button id="send-btn" onclick="sendMessage()">Gửi</button>
+  </div>
+
+  <script>
+    const ORCHESTRATOR_URL = 'http://localhost:8000';
+    const chatContainer = document.getElementById('chat-container');
+    const userInput = document.getElementById('user-input');
+    const sendBtn = document.getElementById('send-btn');
+    let isProcessing = false;
+
+    // Auto-resize textarea
+    userInput.addEventListener('input', () => {
+      userInput.style.height = 'auto';
+      userInput.style.height = Math.min(userInput.scrollHeight, 120) + 'px';
+    });
+
+    // Enter to send (Shift+Enter for newline)
+    userInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    function sendQuick(btn) {
+      userInput.value = btn.textContent;
+      sendMessage();
+    }
+
+    function appendMessage(role, text) {
+      const div = document.createElement('div');
+      div.className = `message ${role}`;
+      div.textContent = text;
+      chatContainer.appendChild(div);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+      return div;
+    }
+
+    function appendToolEvent(toolName, detail) {
+      const div = document.createElement('div');
+      div.className = 'tool-event';
+      div.innerHTML = `⚙️ <span class="tool-name">${toolName}</span> — ${detail}`;
+      chatContainer.appendChild(div);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+      return div;
+    }
+
+    function showTyping() {
+      const div = document.createElement('div');
+      div.className = 'typing';
+      div.id = 'typing-indicator';
+      div.innerHTML = '<span></span><span></span><span></span>';
+      chatContainer.appendChild(div);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    function hideTyping() {
+      const el = document.getElementById('typing-indicator');
+      if (el) el.remove();
+    }
+
+    async function sendMessage() {
+      const text = userInput.value.trim();
+      if (!text || isProcessing) return;
+
+      isProcessing = true;
+      sendBtn.disabled = true;
+      userInput.value = '';
+      userInput.style.height = 'auto';
+
+      // Hiển thị message của user
+      appendMessage('user', text);
+      showTyping();
+
+      let agentMessageDiv = null;
+      let agentText = '';
+
+      try {
+        // Gọi Orchestrator API với SSE streaming (AG-UI)
+        const response = await fetch(`${ORCHESTRATOR_URL}/chat/stream`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: text, session_id: 'web-user' }),
+        });
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+
+        let buffer = '';
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop(); // Giữ phần chưa hoàn chỉnh
+
+          for (const line of lines) {
+            if (line.startsWith('event: ')) {
+              const eventType = line.slice(7).trim();
+              continue;
+            }
+            if (line.startsWith('data: ')) {
+              try {
+                const data = JSON.parse(line.slice(6));
+                handleAGUIEvent(data, { agentMessageDiv, agentText });
+              } catch {}
+            }
+          }
+        }
+      } catch (err) {
+        hideTyping();
+        appendMessage('agent', `❌ Không thể kết nối Orchestrator. Đảm bảo server đang chạy tại ${ORCHESTRATOR_URL}`);
+      } finally {
+        isProcessing = false;
+        sendBtn.disabled = false;
+        hideTyping();
+      }
+    }
+
+    // Xử lý AG-UI events
+    const state = { agentDiv: null, agentText: '' };
+
+    function handleAGUIEvent(data) {
+      // Events được detect qua SSE event type (đơn giản hóa ở đây)
+      if (data.delta !== undefined) {
+        // TEXT_MESSAGE_CONTENT: chunk text mới
+        hideTyping();
+        if (!state.agentDiv) {
+          state.agentDiv = appendMessage('agent', '');
+        }
+        state.agentText += data.delta;
+        state.agentDiv.textContent = state.agentText;
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+
+      } else if (data.tool) {
+        // TOOL_CALL_START hoặc TOOL_CALL_END
+        hideTyping();
+        if (data.input !== undefined) {
+          appendToolEvent(data.tool, `Đang gọi với input: ${data.input}`);
+        } else if (data.output !== undefined) {
+          appendToolEvent(data.tool, `✅ Hoàn thành`);
+        }
+
+      } else if (data.status === 'success') {
+        // RUN_FINISHED
+        state.agentDiv = null;
+        state.agentText = '';
+
+      } else if (data.message) {
+        // ERROR
+        hideTyping();
+        appendMessage('agent', `❌ Lỗi: ${data.message}`);
+      }
+    }
+  </script>
+</body>
+</html>
